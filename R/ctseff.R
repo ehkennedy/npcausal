@@ -49,24 +49,27 @@ ctseff <- function(y, a, x, bw.seq, n.pts = 100, a.rng = c(min(a), max(a)),
   a.max <- a.rng[2]
   a.vals <- seq(a.min, a.max, length.out = n.pts)
   xa.new <- rbind(cbind(x, a), cbind(x[rep(1:n, length(a.vals)), ], a = rep(a.vals, rep(n, length(a.vals)))))
+  colnames(xa.new) <- c(colnames(x), "a")
   x.new <- xa.new[, -dim(xa.new)[2]]
   x <- data.frame(x)
   x.new <- data.frame(x.new)
-  colnames(x) <- colnames(x.new)
+  colnames(x.new) <- colnames(x)
   xa.new <- data.frame(xa.new)
 
   # estimate nuisance functions via super learner
   # note: other methods could be used here instead
   pimod <- SuperLearner(Y = a, X = data.frame(x), SL.library = sl.lib, newX = x.new)
   pimod.vals <- pimod$SL.predict
-  pi2mod <- SuperLearner(Y = (a - pimod.vals[1:n])^2, X = x, SL.library = sl.lib, newX = x.new)
-  pi2mod.vals <- pi2mod$SL.predict
+  logpi2mod <- SuperLearner(Y = log((a - pimod.vals[1:n])^2), X = x, SL.library = sl.lib, newX = x.new)
+  pi2mod.vals <- exp(logpi2mod$SL.predict)
   mumod <- SuperLearner(Y = y, X = cbind(x, a), SL.library = sl.lib, newX = xa.new)
   muhat.vals <- mumod$SL.predict
 
   # construct estimated pi/varpi and mu/m values
   a.std <- (xa.new$a - pimod.vals) / sqrt(pi2mod.vals)
-  pihat.vals <- approx(density(a.std)$x, density(a.std[1:n])$y, xout = a.std)$y / sqrt(pi2mod.vals)
+  pihat.vals <- approx(density(a.std[1:n],from = min(a.std), to =max(a.std))$x,
+                       density(a.std[1:n],from = min(a.std), to =max(a.std))$y,
+                       xout = a.std)$y / sqrt(pi2mod.vals)
   pihat <- pihat.vals[1:n]
   pihat.mat <- matrix(pihat.vals[-(1:n)], nrow = n, ncol = length(a.vals))
   varpihat <- predict(smooth.spline(a.vals, apply(pihat.mat, 2, mean)), x = a)$y
@@ -81,7 +84,7 @@ ctseff <- function(y, a, x, bw.seq, n.pts = 100, a.rng = c(min(a), max(a)),
   pseudo.out <- (y - muhat) / (pihat / varpihat) + mhat
 
   # leave-one-out cross-validation to select bandwidth
-  w.fn <- function(bw) {
+  w.fn <- function(bw, a.vals) {
     w.avals <- NULL
     for (a.val in a.vals) {
       a.std <- (a - a.val) / bw
@@ -92,7 +95,8 @@ ctseff <- function(y, a, x, bw.seq, n.pts = 100, a.rng = c(min(a), max(a)),
     return(w.avals / n)
   }
   hatvals <- function(bw) {
-    approx(a.vals, w.fn(bw), xout = a)$y
+    asubset <- seq(min(a), max(a), length.out = 100)
+    approx(asubset, w.fn(bw, a.vals = asubset), xout = a)$y
   }
   cts.eff.fn <- function(out, bw) {
     approx(locpoly(a, out, bandwidth = bw), xout = a)$y
