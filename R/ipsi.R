@@ -157,6 +157,9 @@ end <- ntimes
   }
 
   for (split in seq_len(nsplits)) {
+  # define training samples
+  train <- (nsplits == 1L) | (s != split)
+  train_long <- (nsplits == 1L) | (slong != split)
     if (progress_bar) {
       Sys.sleep(0.1)
       setTxtProgressBar(pb, pbcount)
@@ -164,17 +167,18 @@ end <- ntimes
     }
 
     # fit treatment model
-    if (fit=="rf"){
-      trtmod <- ranger::ranger(stats::as.formula("a ~ ."),
-        dat = cbind(x.trt, a = dat$a)[slong != split, ])
-      dat$ps <- predict(trtmod, data = x.trt)$predictions
-    }
+if (fit=="rf"){
+  trtmod <- ranger::ranger(stats::as.formula("a ~ ."),
+    data = cbind(x.trt, a = dat$a)[train_long, , drop = FALSE])
+  dat$ps <- predict(trtmod, data = x.trt)$predictions
+}
 
-    if (fit=="sl"){
-      trtmod <- SuperLearner(dat$a[slong!=split], x.trt[slong!=split,],
-          newX = x.trt, SL.library = sl.lib, family = binomial)
-      dat$ps <- trtmod$SL.predict
-    }
+if (fit=="sl"){
+  trtmod <- SuperLearner(dat$a[train_long],
+    x.trt[train_long, , drop = FALSE],
+    newX = x.trt, SL.library = sl.lib, family = binomial)
+  dat$ps <- trtmod$SL.predict
+}
 
     for (j in seq_len(k)) {
       if (progress_bar) {
@@ -214,7 +218,6 @@ end <- ntimes
 
         if (fit=="rf"){
           xt <- x.out[dat$time == t, , drop = FALSE]
-          train <- s != split
           rf_data <- xt[train, , drop = FALSE]
           rf_data$rtp1 <- rtp1[train]
           outmod[[i]] <- ranger::ranger(
@@ -226,9 +229,10 @@ end <- ntimes
 
         if (fit=="sl"){
           print(c(i,j)); flush.console()
-          outmod[[i]] <- SuperLearner(rtp1[s!=split],
-            x.out[dat$time==t & slong!=split,],SL.library = sl.lib,
-            newX=rbind(newx1,newx0))
+          outmod[[i]] <- SuperLearner(rtp1[train],
+            x.out[dat$time == t & train_long, , drop = FALSE],
+            SL.library = sl.lib,
+            newX = rbind(newx1,newx0))
           m1 <- outmod[[i]]$SL.predict[1:dim(newx1)[1]]
           m0 <- outmod[[i]]$SL.predict[(dim(newx1)[1]+1):(dim(newx1)[1]+dim(newx0)[1])]
         }
@@ -282,20 +286,20 @@ end <- ntimes
     close(pb)
   }
 
-  res <- data.frame(
-    increment = delta.seq, est = est.eff, se = sigma,
-    ci.ll = eff.ll2, ci.ul = eff.ul2
-  )
-  res2 <- data.frame(
-    increment = delta.seq, est = est.eff, se = sigma,
-    ci.ll = eff.ll, ci.ul = eff.ul
-  )
+res <- data.frame(
+  increment = delta.seq, est = est.eff, se = sigma / sqrt(n),
+  ci.ll = eff.ll2, ci.ul = eff.ul2
+)
+res2 <- data.frame(
+  increment = delta.seq, est = est.eff, se = sigma / sqrt(n),
+  ci.ll = eff.ll, ci.ul = eff.ul
+)
 
   # output
   if (return_ifvals) {
     return(invisible(list(
       res = res, res.ptwise = res2, calpha = calpha,
-      ifvals = (ifvals - est.eff)
+      ifvals = (ifvals - eff.mat)
     )))
   } else {
     return(invisible(list(res = res, res.ptwise = res2, calpha = calpha)))
