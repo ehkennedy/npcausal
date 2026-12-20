@@ -66,7 +66,11 @@ ctseff <- function(y, a, x, bw.seq, n.pts = 100, a.rng = c(min(a), max(a)),
 
   # construct estimated pi/varpi and mu/m values
   a.std <- (xa.new$a - pimod.vals) / sqrt(pi2mod.vals)
-  pihat.vals <- approx(density(a.std)$x, density(a.std[1:n])$y, xout = a.std)$y / sqrt(pi2mod.vals)
+  kd <- density(a.std[1:n],
+              from = min(a.std),
+              to = max(a.std))
+  pihat.vals <- approx(kd, xout = a.std)$y /
+              sqrt(pi2mod.vals)
   pihat <- pihat.vals[1:n]
   pihat.mat <- matrix(pihat.vals[-(1:n)], nrow = n, ncol = length(a.vals))
   varpihat <- predict(smooth.spline(a.vals, apply(pihat.mat, 2, mean)), x = a)$y
