@@ -15,16 +15,15 @@ library(npcausal)
 
 ## Bug fixes (December 2026)
 
-An error in the normalization of the untreated contribution to the
-ATT estimator and its influence function has been corrected in `att()`.
-This error could affect both point estimates and standard errors.
-Users who previously used `att()` are encouraged to reinstall the
-package and rerun their analyses. Thanks to Stijn Vansteelandt for 
-identifying and reporting this error.
+Corrected an error in `att()` in the normalization of the untreated 
+contribution to the ATT estimator and its influence function. Thanks 
+to Stijn Vansteelandt for identifying and reporting this error.
 
-Also corrected an outcome alignment error in the longitudinal random
-forest implementation and an indexing error affecting data with
-unordered subject identifiers. These errors could affect point
-estimates and inference. Users of the affected implementations
-are encouraged to reinstall the package and rerun their analyses.
-Thanks to Alec McClean for identifying and reporting this error.
+Corrected an outcome alignment error in `ipsi()` in the longitudinal 
+random forest implementation and an indexing error affecting data with
+unordered subject identifiers. Thanks to Alec McClean for identifying 
+and reporting this error.
+
+These errors could affect point estimates and inference. Users of the 
+affected implementations are encouraged to reinstall the package and 
+rerun their analyses.
