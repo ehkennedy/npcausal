@@ -19,8 +19,8 @@ Corrected an error in `att()` in the normalization of the untreated
 contribution to the ATT estimator and its influence function. Thanks 
 to Stijn Vansteelandt for identifying and reporting this error.
 
-Corrected an outcome alignment error in `ipsi()` in the longitudinal 
-random forest implementation and an indexing error affecting data with
+Corrected an error in `ipsi()` in outcome alignment in the longitudinal 
+random forest implementation, and an indexing error affecting data with
 unordered subject identifiers. Thanks to Alec McClean for identifying 
 and reporting this error.
 
