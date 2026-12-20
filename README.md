@@ -12,3 +12,12 @@ library(devtools)
 install_github("ehkennedy/npcausal")
 library(npcausal)
 ```
+
+## Bug fix (December 2026)
+
+An error in the normalization of the untreated contribution to the
+ATT estimator and its influence function has been corrected in `att()`.
+This error could affect both point estimates and standard errors.
+Users who previously used `att()` are encouraged to reinstall the
+package and rerun their analyses. Other functions are unaffected by
+this correction.
