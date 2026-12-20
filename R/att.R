@@ -72,14 +72,21 @@ Sys.sleep(0.1)
 setTxtProgressBar(pb,pbcount); pbcount <- pbcount+1
 }
 
-ey01hat <- mean((a/mean(a))*mu0hat + ((1-a)/mean(1-a))*(y-mu0hat)*pihat/(1-pihat))
-psihat <- mean((a/mean(a))*(y-mu0hat) - ((1-a)/mean(1-a))*(y-mu0hat)*pihat/(1-pihat))
+p <- mean(a)
+w1 <- a/p
+aug <- ((1-a)/p)*(y-mu0hat)*pihat/(1-pihat)
 
-ifvals <- cbind( a*(y-mean(y))/mean(a),
-  (a/mean(a))*(mu0hat - ey01hat) + ((1-a)/mean(1-a))*(y-mu0hat)*pihat/(1-pihat),
-  (a/mean(a))*(y-mu0hat - psihat) - ((1-a)/mean(1-a))*(y-mu0hat)*pihat/(1-pihat) )
+ey11hat <- mean(y[a==1])
+ey01hat <- mean(w1*mu0hat + aug)
+psihat <- ey11hat - ey01hat
 
-est <- c(mean(y[a==1]), ey01hat, psihat)
+ifvals <- cbind(
+  w1*(y-ey11hat),
+  w1*(mu0hat-ey01hat) + aug,
+  w1*(y-mu0hat-psihat) - aug
+)
+
+est <- c(ey11hat, ey01hat, psihat)
 se <- apply(ifvals,2,sd)/sqrt(n)
 ci.ll <- est-1.96*se; ci.ul <- est+1.96*se
 pval <- round(2*(1-pnorm(abs(est/se))),3)
