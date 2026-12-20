@@ -24,7 +24,7 @@ random forest implementation, and an indexing error affecting data with
 unordered subject identifiers. Thanks to Alec McClean for identifying 
 and reporting this error.
 
-Corrected an error in ctseff() involving interpolation of the estimated 
+Corrected an error in `ctseff()' involving interpolation of the estimated 
 conditional treatment density. Thanks to GitHub user @sophi890 for 
 identifying and reporting this error.
 
