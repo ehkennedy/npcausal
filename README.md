@@ -24,6 +24,10 @@ random forest implementation, and an indexing error affecting data with
 unordered subject identifiers. Thanks to Alec McClean for identifying 
 and reporting this error.
 
-These errors could affect point estimates and inference. Users of the 
-affected implementations are encouraged to reinstall the package and 
-rerun their analyses.
+Corrected an error in ctseff() involving interpolation of the estimated 
+conditional treatment density. Thanks to GitHub user @sophi890 for 
+identifying and reporting this error.
+
+The above errors could affect point estimates and inference. Users of 
+the affected implementations are encouraged to reinstall the package 
+and rerun their analyses.
