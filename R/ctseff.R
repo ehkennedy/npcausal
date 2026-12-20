@@ -146,7 +146,7 @@ ctseff <- function(y, a, x, bw.seq, n.pts = 100, a.rng = c(min(a), max(a)),
 
   ci.ll <- est - 1.96 * se / sqrt(n)
   ci.ul <- est + 1.96 * se / sqrt(n)
-  res <- data.frame(a.vals, est, se, ci.ll, ci.ul)
+  res <- data.frame(a.vals, est, se = se / sqrt(n), ci.ll, ci.ul)
 
   return(invisible(list(res = res, bw.risk = bw.risk)))
 }
