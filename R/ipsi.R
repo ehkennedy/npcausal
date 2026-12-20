@@ -12,8 +12,10 @@
 #' @param a Binary treatment.
 #' @param x.trt Covariate matrix for treatment regression.
 #' @param x.out Covariate matrix for outcome regression.
-#' @param time Measurement time.
-#' @param id Subject identifier.
+#' @param time Measurement time. Each subject must have exactly
+#' one observation at each visit. Times must sort chronologically.
+#' @param id Subject identifier. The outcome vector y must follow
+#' the order of unique(id).
 #' @param delta.seq Sequence of delta increment values for incremental
 #'  propensity score intervention.
 #' @param nsplits Integer number of sample splits for nuisance estimation. If
@@ -87,10 +89,46 @@ ipsi <- function(y, a, x.trt, x.out, time, id, delta.seq,
   require("ranger")
   require("rpart")
 
-  # setup storage
-  ntimes <- length(table(time))
-  end <- max(time)
-  n <- length(unique(id))
+  # check input dimensions
+if (!length(id) || anyNA(id) || anyNA(time))
+  stop("id and time must be nonempty and complete.")
+
+if (length(time) != length(id) ||
+    length(a) != length(id) ||
+    NROW(x.trt) != length(id) ||
+    NROW(x.out) != length(id))
+  stop("Longitudinal inputs must have the same number of rows.")
+
+# recode subject IDs in order of first appearance
+subject_ids <- unique(id)
+n <- length(subject_ids)
+
+if (length(y) != n)
+  stop("Supply one outcome per subject.")
+
+subject <- match(id, subject_ids)
+
+# recode visits in chronological order
+visits <- sort(unique(time))
+ntimes <- length(visits)
+visit <- match(time, visits)
+
+if (length(id) != n * ntimes ||
+    anyDuplicated(data.frame(subject, visit)))
+  stop("Each subject must have exactly one row at each visit.")
+
+# align all longitudinal inputs
+ord <- order(subject, visit)
+
+id <- subject[ord]
+time <- visit[ord]
+a <- a[ord]
+x.trt <- as.data.frame(x.trt)[ord, , drop = FALSE]
+x.out <- as.data.frame(x.out)[ord, , drop = FALSE]
+
+# setup storage
+end <- ntimes
+  
   ynew <- rep(NA, n * ntimes)
   ynew[time == end] <- y
   dat <- data.frame(time = time, id = id, y = ynew, a = a)
@@ -112,7 +150,7 @@ ipsi <- function(y, a, x.trt, x.out, time, id, delta.seq,
   }
 
   s <- sample(rep(seq_len(nsplits), ceiling(n / nsplits))[seq_len(n)])
-  slong <- rep(s, rep(ntimes, n))
+  slong <- s[id]
 
   if (progress_bar) {
     pbcount <- 0
@@ -175,8 +213,13 @@ ipsi <- function(y, a, x.trt, x.out, time, id, delta.seq,
         newx0$a <- 0
 
         if (fit=="rf"){
-          outmod[[i]] <- ranger::ranger(stats::as.formula("rtp1 ~ ."),
-            dat = cbind(x.out,rtp1)[dat$time == t & slong != split, ])
+          xt <- x.out[dat$time == t, , drop = FALSE]
+          train <- s != split
+          rf_data <- xt[train, , drop = FALSE]
+          rf_data$rtp1 <- rtp1[train]
+          outmod[[i]] <- ranger::ranger(
+            rtp1 ~ ., data = rf_data
+          )
           m1 <- predict(outmod[[i]], data = newx1)$predictions
           m0 <- predict(outmod[[i]], data = newx0)$predictions
         }
